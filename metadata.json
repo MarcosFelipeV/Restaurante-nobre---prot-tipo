@@ -1,0 +1,6 @@
+{
+  "name": "Menuê",
+  "description": "Menuê — Cardápio digital de alta gastronomia com pedidos ao vivo, sino do garçom e gestão administrativa completa. Protótipo ProboHub.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

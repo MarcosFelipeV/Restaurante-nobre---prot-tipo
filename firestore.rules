@@ -1,0 +1,472 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function accountExists(accountId) {
+      return isValidId(accountId)
+        && exists(/databases/$(database)/documents/accounts/$(accountId));
+    }
+
+    function isAdminAccount(accountId) {
+      return isValidId(accountId)
+        && exists(/databases/$(database)/documents/accounts/$(accountId))
+        && get(/databases/$(database)/documents/accounts/$(accountId)).data.role == 'admin';
+    }
+
+    function isValidImageUrl(url) {
+      return url is string
+        && url.size() <= 500
+        && (
+          url == ''
+          || url.matches('^/src/assets/images/[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp)$')
+          || url.matches('^https://[^\\s]+$')
+        );
+    }
+
+    // Validation blueprints synced verbatim with firebase-blueprint.json
+    function isValidAccount(data) {
+      return data.keys().hasAll([
+          'firstName',
+          'lastName',
+          'fullName',
+          'role',
+          'pinSalt',
+          'pinHash',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'firstName',
+          'lastName',
+          'fullName',
+          'role',
+          'pinSalt',
+          'pinHash',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.firstName is string && data.firstName.size() >= 1 && data.firstName.size() <= 40
+        && data.lastName is string && data.lastName.size() >= 1 && data.lastName.size() <= 40
+        && data.fullName is string && data.fullName.size() >= 3 && data.fullName.size() <= 85
+        && data.role in ['cliente', 'admin']
+        && data.pinSalt is string && data.pinSalt.size() >= 16 && data.pinSalt.size() <= 64
+        && data.pinHash is string && data.pinHash.size() >= 64 && data.pinHash.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+          'brandName',
+          'tagline',
+          'serviceChargePercent',
+          'tableCount',
+          'openingHours',
+          'wifiName',
+          'wifiNote',
+          'welcomeNote',
+          'seeded',
+          'updatedByAccountId',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'brandName',
+          'tagline',
+          'serviceChargePercent',
+          'tableCount',
+          'openingHours',
+          'wifiName',
+          'wifiNote',
+          'welcomeNote',
+          'seeded',
+          'updatedByAccountId',
+          'updatedAt'
+        ])
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 60
+        && data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 140
+        && data.serviceChargePercent is number && data.serviceChargePercent >= 0 && data.serviceChargePercent <= 25
+        && data.tableCount is number && data.tableCount >= 1 && data.tableCount <= 100
+        && data.openingHours is string && data.openingHours.size() <= 80
+        && data.wifiName is string && data.wifiName.size() <= 60
+        && data.wifiNote is string && data.wifiNote.size() <= 80
+        && data.welcomeNote is string && data.welcomeNote.size() <= 280
+        && data.seeded is bool
+        && isValidId(data.updatedByAccountId)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll([
+          'name',
+          'description',
+          'sortOrder',
+          'active',
+          'updatedByAccountId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'description',
+          'sortOrder',
+          'active',
+          'updatedByAccountId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.description is string && data.description.size() <= 180
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 100
+        && data.active is bool
+        && isValidId(data.updatedByAccountId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMenuItem(data) {
+      return data.keys().hasAll([
+          'categoryId',
+          'name',
+          'description',
+          'price',
+          'imageUrl',
+          'prepTime',
+          'pairingNote',
+          'dietaryTag',
+          'featured',
+          'available',
+          'archived',
+          'sortOrder',
+          'updatedByAccountId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'categoryId',
+          'name',
+          'description',
+          'price',
+          'imageUrl',
+          'prepTime',
+          'pairingNote',
+          'dietaryTag',
+          'featured',
+          'available',
+          'archived',
+          'sortOrder',
+          'updatedByAccountId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.categoryId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 90
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 360
+        && data.price is number && data.price >= 0 && data.price <= 100000
+        && isValidImageUrl(data.imageUrl)
+        && data.prepTime is string && data.prepTime.size() <= 30
+        && data.pairingNote is string && data.pairingNote.size() <= 140
+        && data.dietaryTag is string && data.dietaryTag.size() <= 40
+        && data.featured is bool
+        && data.available is bool
+        && data.archived is bool
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 200
+        && isValidId(data.updatedByAccountId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderNumber',
+          'accountId',
+          'customerName',
+          'tableNumber',
+          'items',
+          'itemsCount',
+          'notes',
+          'subtotal',
+          'serviceFee',
+          'total',
+          'status',
+          'updatedByAccountId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderNumber',
+          'accountId',
+          'customerName',
+          'tableNumber',
+          'items',
+          'itemsCount',
+          'notes',
+          'subtotal',
+          'serviceFee',
+          'total',
+          'status',
+          'updatedByAccountId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.orderNumber is string && data.orderNumber.size() >= 3 && data.orderNumber.size() <= 20
+        && isValidId(data.accountId)
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 85
+        && data.tableNumber is string && data.tableNumber.size() >= 1 && data.tableNumber.size() <= 30
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 25
+        && data.items[0] is map
+        && isValidId(data.items[0].itemId)
+        && data.items[0].name is string && data.items[0].name.size() >= 1 && data.items[0].name.size() <= 90
+        && data.items[0].quantity is number && data.items[0].quantity >= 1 && data.items[0].quantity <= 50
+        && data.items[0].unitPrice is number && data.items[0].unitPrice >= 0 && data.items[0].unitPrice <= 100000
+        && data.itemsCount is number && data.itemsCount >= 1 && data.itemsCount <= 200
+        && data.notes is string && data.notes.size() <= 240
+        && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 500000
+        && data.serviceFee is number && data.serviceFee >= 0 && data.serviceFee <= 100000
+        && data.total is number && data.total >= data.subtotal && data.total <= 600000
+        && data.total <= data.subtotal + data.serviceFee + 0.05
+        && data.total >= data.subtotal + data.serviceFee - 0.05
+        && data.status in ['recebido', 'preparo', 'pronto', 'entregue', 'cancelado']
+        && isValidId(data.updatedByAccountId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWaiterCall(data) {
+      return data.keys().hasAll([
+          'accountId',
+          'customerName',
+          'tableNumber',
+          'reason',
+          'details',
+          'status',
+          'handledByAccountId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'accountId',
+          'customerName',
+          'tableNumber',
+          'reason',
+          'details',
+          'status',
+          'handledByAccountId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.accountId)
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 85
+        && data.tableNumber is string && data.tableNumber.size() >= 1 && data.tableNumber.size() <= 30
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 120
+        && data.details is string && data.details.size() <= 200
+        && data.status in ['pendente', 'atendido', 'arquivado']
+        && data.handledByAccountId is string && data.handledByAccountId.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 1. Accounts (public prototype allows any visitor to create Cliente or Admin access via name + 4-digit PIN)
+    match /accounts/{accountId} {
+      allow get: if isValidId(accountId);
+      allow list: if false;
+      allow create: if isValidId(accountId)
+        && isValidAccount(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(accountId)
+        && isValidAccount(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt'])
+        && incoming().updatedAt == request.time
+        && incoming().createdAt == existing().createdAt
+        && incoming().role == existing().role
+        && incoming().pinHash == existing().pinHash
+        && incoming().pinSalt == existing().pinSalt;
+      allow delete: if false;
+    }
+
+    // 2. Restaurant Settings (public read, admin-verified write)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'restaurant';
+      allow list: if false;
+      allow create: if isValidId(settingId)
+        && settingId == 'restaurant'
+        && isValidSettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdminAccount(incoming().updatedByAccountId);
+      allow update: if isValidId(settingId)
+        && settingId == 'restaurant'
+        && isValidSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandName',
+          'tagline',
+          'serviceChargePercent',
+          'tableCount',
+          'openingHours',
+          'wifiName',
+          'wifiNote',
+          'welcomeNote',
+          'seeded',
+          'updatedByAccountId',
+          'updatedAt'
+        ])
+        && isAdminAccount(incoming().updatedByAccountId);
+      allow delete: if false;
+    }
+
+    // 4. Menu Categories (bounded public read, admin-verified create/update/deactivate)
+    match /menu_categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if request.query.limit <= 50;
+      allow create: if isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdminAccount(incoming().updatedByAccountId);
+      allow update: if isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'active',
+            'updatedByAccountId',
+            'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'description',
+            'sortOrder',
+            'active',
+            'updatedByAccountId',
+            'updatedAt'
+          ])
+        )
+        && isAdminAccount(incoming().updatedByAccountId);
+      allow delete: if false;
+    }
+
+    // 5. Menu Items (bounded public read, admin-verified create/update/archive with category & URL integrity)
+    match /menu_items/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if request.query.limit <= 150;
+      allow create: if isValidId(itemId)
+        && isValidMenuItem(incoming())
+        && incoming().archived == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdminAccount(incoming().updatedByAccountId)
+        && existsAfter(/databases/$(database)/documents/menu_categories/$(incoming().categoryId));
+      allow update: if isValidId(itemId)
+        && isValidMenuItem(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/menu_categories/$(incoming().categoryId))
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'available',
+            'updatedByAccountId',
+            'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'archived',
+            'available',
+            'updatedByAccountId',
+            'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'categoryId',
+            'name',
+            'description',
+            'price',
+            'imageUrl',
+            'prepTime',
+            'pairingNote',
+            'dietaryTag',
+            'featured',
+            'available',
+            'archived',
+            'sortOrder',
+            'updatedByAccountId',
+            'updatedAt'
+          ])
+        )
+        && isAdminAccount(incoming().updatedByAccountId);
+      allow delete: if false;
+    }
+
+    // 6. Public Live Orders (bounded public read, arithmetic integrity, terminal-state lock)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId);
+      allow list: if request.query.limit <= 200;
+      allow create: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().status == 'recebido'
+        && incoming().updatedByAccountId == incoming().accountId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && accountExists(incoming().accountId);
+      allow update: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().accountId == existing().accountId
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().subtotal == existing().subtotal
+        && incoming().serviceFee == existing().serviceFee
+        && incoming().total == existing().total
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'updatedByAccountId',
+          'updatedAt'
+        ])
+        && isAdminAccount(incoming().updatedByAccountId);
+      allow delete: if false;
+    }
+
+    // 7. Waiter Bell Calls (bounded read, admin-verified resolution/archival, terminal-state lock)
+    match /waiter_calls/{callId} {
+      allow get: if isValidId(callId);
+      allow list: if request.query.limit <= 50;
+      allow create: if isValidId(callId)
+        && isValidWaiterCall(incoming())
+        && incoming().status == 'pendente'
+        && incoming().handledByAccountId == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && accountExists(incoming().accountId);
+      allow update: if isValidId(callId)
+        && isValidWaiterCall(incoming())
+        && existing().status != 'arquivado'
+        && incoming().createdAt == existing().createdAt
+        && incoming().accountId == existing().accountId
+        && incoming().updatedAt == request.time
+        && incoming().status in ['atendido', 'arquivado']
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'handledByAccountId',
+          'updatedAt'
+        ])
+        && isAdminAccount(incoming().handledByAccountId);
+      allow delete: if false;
+    }
+  }
+}

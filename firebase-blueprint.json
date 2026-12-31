@@ -1,0 +1,195 @@
+{
+  "entities": {
+    "Account": {
+      "title": "Account",
+      "description": "Conta de acesso ao Menuê via primeiro nome, último nome e senha numérica de 4 dígitos com hash.",
+      "type": "object",
+      "properties": {
+        "firstName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "lastName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "fullName": { "type": "string", "minLength": 3, "maxLength": 85 },
+        "role": { "type": "string", "enum": ["cliente", "admin"] },
+        "pinSalt": { "type": "string", "minLength": 16, "maxLength": 64 },
+        "pinHash": { "type": "string", "minLength": 64, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["firstName", "lastName", "fullName", "role", "pinSalt", "pinHash", "createdAt", "updatedAt"]
+    },
+    "RestaurantSettings": {
+      "title": "RestaurantSettings",
+      "description": "Configurações globais do restaurante gerenciadas pelo administrador no Menuê.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "tagline": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "serviceChargePercent": { "type": "number" },
+        "tableCount": { "type": "number" },
+        "openingHours": { "type": "string", "maxLength": 80 },
+        "wifiName": { "type": "string", "maxLength": 60 },
+        "wifiNote": { "type": "string", "maxLength": 80 },
+        "welcomeNote": { "type": "string", "maxLength": 280 },
+        "seeded": { "type": "boolean" },
+        "updatedByAccountId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "brandName",
+        "tagline",
+        "serviceChargePercent",
+        "tableCount",
+        "openingHours",
+        "wifiName",
+        "wifiNote",
+        "welcomeNote",
+        "seeded",
+        "updatedByAccountId",
+        "updatedAt"
+      ]
+    },
+    "MenuCategory": {
+      "title": "MenuCategory",
+      "description": "Categoria de pratos ou bebidas do cardápio digital.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 180 },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" },
+        "updatedByAccountId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "description", "sortOrder", "active", "updatedByAccountId", "createdAt", "updatedAt"]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "Prato, sobremesa ou bebida cadastrada no cardápio digital Menuê.",
+      "type": "object",
+      "properties": {
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 90 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 360 },
+        "price": { "type": "number" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "prepTime": { "type": "string", "maxLength": 30 },
+        "pairingNote": { "type": "string", "maxLength": 140 },
+        "dietaryTag": { "type": "string", "maxLength": 40 },
+        "featured": { "type": "boolean" },
+        "available": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "updatedByAccountId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "categoryId",
+        "name",
+        "description",
+        "price",
+        "imageUrl",
+        "prepTime",
+        "pairingNote",
+        "dietaryTag",
+        "featured",
+        "available",
+        "archived",
+        "sortOrder",
+        "updatedByAccountId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Pedido feito pelo cliente e exibido em tempo real no salão para todos.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 3, "maxLength": 20 },
+        "accountId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 85 },
+        "tableNumber": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "items": { "type": "array" },
+        "itemsCount": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 240 },
+        "subtotal": { "type": "number" },
+        "serviceFee": { "type": "number" },
+        "total": { "type": "number" },
+        "status": { "type": "string", "enum": ["recebido", "preparo", "pronto", "entregue", "cancelado"] },
+        "updatedByAccountId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderNumber",
+        "accountId",
+        "customerName",
+        "tableNumber",
+        "items",
+        "itemsCount",
+        "notes",
+        "subtotal",
+        "serviceFee",
+        "total",
+        "status",
+        "updatedByAccountId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WaiterCall": {
+      "title": "WaiterCall",
+      "description": "Acionamento do sino de garçom realizado por um cliente em sua mesa.",
+      "type": "object",
+      "properties": {
+        "accountId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 85 },
+        "tableNumber": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "details": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["pendente", "atendido", "arquivado"] },
+        "handledByAccountId": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "accountId",
+        "customerName",
+        "tableNumber",
+        "reason",
+        "details",
+        "status",
+        "handledByAccountId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/Account" },
+      "description": "Contas registradas exclusivamente com primeiro nome, último nome e senha de 4 dígitos."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/RestaurantSettings" },
+      "description": "Configurações operacionais e identidade da casa."
+    },
+    "/menu_categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/MenuCategory" },
+      "description": "Categorias do cardápio digital."
+    },
+    "/menu_items/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Produtos e pratos do cardápio digital."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Pedidos em tempo real visíveis para clientes e equipe."
+    },
+    "/waiter_calls/{callId}": {
+      "schema": { "$ref": "#/entities/WaiterCall" },
+      "description": "Chamados de sino do garçom em tempo real."
+    }
+  }
+}
